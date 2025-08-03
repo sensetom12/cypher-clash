@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cypher Clash - Cyber Board Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);
+            color: #00ff41;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        /* Matrix rain effect */
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.1;
+        }
+        
+        .matrix-char {
+            position: absolute;
+            color: #00ff41;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            animation: matrixFall 3s linear infinite;
+        }
+        
+        @keyframes matrixFall {
+            0% { transform: translateY(-100vh); opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+        
+        /* Pixel-style button */
+        .pixel-btn {
+            background: linear-gradient(45deg, #003300, #006600);
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 12px 24px;
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.3);
+            clip-path: polygon(10px 0%, 100% 0%, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0% 100%, 0% 10px);
+        }
+        
+        .pixel-btn:hover {
+            background: linear-gradient(45deg, #006600, #00aa00);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.6);
+            transform: translateY(-2px);
+        }
+        
+        /* Screen containers */
+        .screen {
+            display: none;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .screen.active {
+            display: block;
+        }
+        
+        /* Homepage styles */
+        .homepage {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .logo {
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #00ff41;
+            letter-spacing: 4px;
+            background: linear-gradient(45deg, #00ff41, #00aa00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            opacity: 0.8;
+        }
+        
+        .description {
+            max-width: 600px;
+            margin: 0 auto 40px;
+            line-height: 1.6;
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+        
+        /* Game screen styles */
+        .game-container {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            height: 100vh;
+            padding: 20px;
+        }
+        
+        .main-game-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid #00ff41;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 30px;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #00ff41;
+        }
+        
+        .grid-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .node-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 300px;
+        }
+        
+        .node {
+            width: 80px;
+            height: 80px;
+            background: rgba(0, 255, 65, 0.1);
+            border: 2px solid #00ff41;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .node:hover {
+            background: rgba(0, 255, 65, 0.3);
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.5);
+        }
+        
+        .node.active {
+            background: rgba(0, 255, 65, 0.5);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.8);
+        }
+        
+        .game-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .dice-btn {
+            background: linear-gradient(45deg, #003300, #006600);
+            border: 3px solid #00ff41;
+            color: #00ff41;
+            padding: 20px 40px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.4);
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .action-btn {
+            background: rgba(0, 255, 65, 0.1);
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 15px 20px;
+            font-family: 'Orbitron', monospace;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .action-btn:hover {
+            background: rgba(0, 255, 65, 0.3);
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+        
+        /* Sidebar styles */
+        .sidebar {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #00ff41;
+            padding: 20px;
+            border-radius: 5px;
+        }
+        
+        .sidebar h3 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: #00ff41;
+        }
+        
+        .players-list {
+            margin-bottom: 30px;
+        }
+        
+        .player {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: rgba(0, 255, 65, 0.1);
+            border-radius: 3px;
+        }
+        
+        .player-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, #00ff41, #00aa00);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #000;
+        }
+        
+        .card-display {
+            background: rgba(0, 255, 65, 0.05);
+            border: 1px solid #00ff41;
+            padding: 15px;
+            border-radius: 5px;
+            min-height: 150px;
+        }
+        
+        .card-title {
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #00ff41;
+        }
+        
+        .card-text {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            opacity: 0.9;
+        }
+        
+        /* Question screen styles */
+        .question-screen {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        .terminal-window {
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff41;
+            border-radius: 5px;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.3);
+        }
+        
+        .terminal-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #00ff41;
+        }
+        
+        .terminal-title {
+            color: #00ff41;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+        
+        .question-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            color: #00ff41;
+        }
+        
+        .answers {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .answer-option {
+            background: rgba(0, 255, 65, 0.1);
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 15px 20px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', monospace;
+        }
+        
+        .answer-option:hover {
+            background: rgba(0, 255, 65, 0.3);
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.4);
+        }
+        
+        /* Navigation */
+        .nav-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 255, 65, 0.2);
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            padding: 10px 15px;
+            cursor: pointer;
+            font-family: 'Orbitron', monospace;
+            z-index: 1000;
+        }
+        
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .game-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr;
+            }
+            
+            .sidebar {
+                order: -1;
+            }
+            
+            .menu-buttons {
+                width: 100%;
+                max-width: none;
+            }
+            
+            .pixel-btn {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .game-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .action-buttons {
+                width: 100%;
+                justify-content: space-around;
+            }
+            
+            .node {
+                width: 60px;
+                height: 60px;
+            }
+            
+            .stats {
+                gap: 15px;
+            }
+            
+            .stat-value {
+                font-size: 1.2rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .logo {
+                font-size: 2.5rem;
+            }
+            
+            .node {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .dice-btn {
+                padding: 15px 30px;
+                font-size: 1.2rem;
+            }
+            
+            .action-btn {
+                padding: 12px 16px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Matrix background effect -->
+    <div class="matrix-bg" id="matrixBg"></div>
+    
+    <!-- Navigation -->
+    <button class="nav-btn" onclick="showScreen('homepage')">≡ MENU</button>
+    
+    <!-- Homepage Screen -->
+    <div class="screen active" id="homepage">
+        <div class="homepage">
+            <h1 class="logo">CYPHER CLASH</h1>
+            <p class="subtitle">// NEURAL NETWORK INFILTRATION PROTOCOL //</p>
+            <div class="description">
+                <p>Enter the digital battlefield where logic meets chance. Navigate through encrypted nodes, solve complex algorithms, and outmaneuver your opponents in this cyber-themed strategy game. Combine dice-rolling luck with puzzle-solving skills to become the ultimate digital infiltrator.</p>
+            </div>
+            <div class="menu-buttons">
+                <button class="pixel-btn" onclick="showScreen('game')">► START GAME</button>
+                <button class="pixel-btn" onclick="alert('Character selection coming soon!')">◆ SELECT CHARACTER</button>
+                <button class="pixel-btn" onclick="alert('Tutorial: Use dice to move, solve puzzles to gain energy, use action cards strategically!')">? HOW TO PLAY</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Game Screen -->
+    <div class="screen" id="game">
+        <div class="game-container">
+            <div class="main-game-area">
+                <div class="game-header">
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-label">ENERGY</div>
+                            <div class="stat-value" id="energy">85</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">TIMER</div>
+                            <div class="stat-value" id="timer">02:45</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">SCORE</div>
+                            <div class="stat-value" id="score">1,250</div>
+                        </div>
+                    </div>
+                    <button class="pixel-btn" onclick="showScreen('question')">LOGIC CHALLENGE</button>
+                </div>
+                
+                <div class="grid-container">
+                    <div class="node-grid">
+                        <div class="node" onclick="selectNode(this)">1</div>
+                        <div class="node" onclick="selectNode(this)">2</div>
+                        <div class="node" onclick="selectNode(this)">3</div>
+                        <div class="node" onclick="selectNode(this)">4</div>
+                        <div class="node active" onclick="selectNode(this)">5</div>
+                        <div class="node" onclick="selectNode(this)">6</div>
+                        <div class="node" onclick="selectNode(this)">7</div>
+                        <div class="node" onclick="selectNode(this)">8</div>
+                        <div class="node" onclick="selectNode(this)">9</div>
+                    </div>
+                </div>
+                
+                <div class="game-controls">
+                    <button class="dice-btn" onclick="rollDice()">🎲 ROLL DICE</button>
+                    <div class="action-buttons">
+                        <button class="action-btn" onclick="useAction('bypass')">⚡ BYPASS</button>
+                        <button class="action-btn" onclick="useAction('block')">🛡️ BLOCK</button>
+                        <button class="action-btn" onclick="useAction('probe')">🔍 PROBE</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sidebar">
+                <h3>ACTIVE PLAYERS</h3>
+                <div class="players-list">
+                    <div class="player">
+                        <div class="player-avatar">H1</div>
+                        <div>
+                            <div style="font-weight: 700;">HACKER_01</div>
+                            <div style="font-size: 0.8rem; opacity: 0.7;">Energy: 85</div>
+                        </div>
+                    </div>
+                    <div class="player">
+                        <div class="player-avatar">C2</div>
+                        <div>
+                            <div style="font-weight: 700;">CIPHER_02</div>
+                            <div style="font-size: 0.8rem; opacity: 0.7;">Energy: 72</div>
+                        </div>
+                    </div>
+                    <div class="player">
+                        <div class="player-avatar">N3</div>
+                        <div>
+                            <div style="font-weight: 700;">NEO_03</div>
+                            <div style="font-size: 0.8rem; opacity: 0.7;">Energy: 91</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h3>ACTIVE CARD</h3>
+                <div class="card-display">
+                    <div class="card-title">FIREWALL BREACH</div>
+                    <div class="card-text">
+                        Bypass the next security node without rolling dice. Gain +15 energy if successful. Can only be used once per round.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Question Screen -->
+    <div class="screen" id="question">
+        <div class="question-screen">
+            <div class="terminal-window">
+                <div class="terminal-header">
+                    <div class="terminal-title">LOGIC CHALLENGE PROTOCOL INITIATED</div>
+                </div>
+                
+                <div class="question-text">
+                    <p><strong>ENCRYPTION PUZZLE:</strong></p>
+                    <p>If A = 1, B = 2, C = 3... and the pattern continues, what is the sum of the letters in "CODE"?</p>
+                    <br>
+                    <p>C + O + D + E = ?</p>
+                </div>
+                
+                <div class="answers">
+                    <button class="answer-option" onclick="selectAnswer(this, false)">A) 42</button>
+                    <button class="answer-option" onclick="selectAnswer(this, true)">B) 31</button>
+                    <button class="answer-option" onclick="selectAnswer(this, false)">C) 28</button>
+                </div>
+                
+                <div style="margin-top: 30px; text-align: center;">
+                    <button class="pixel-btn" onclick="showScreen('game')">◄ BACK TO GAME</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Matrix rain effect
+        function createMatrixRain() {
+            const matrixBg = document.getElementById('matrixBg');
+            const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+            
+            for (let i = 0; i < 50; i++) {
+                const char = document.createElement('div');
+                char.className = 'matrix-char';
+                char.textContent = chars[Math.floor(Math.random() * chars.length)];
+                char.style.left = Math.random() * 100 + '%';
+                char.style.animationDelay = Math.random() * 3 + 's';
+                char.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                matrixBg.appendChild(char);
+            }
+        }
+        
+        // Screen navigation
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+        
+        // Game functions
+        function selectNode(node) {
+            document.querySelectorAll('.node').forEach(n => n.classList.remove('active'));
+            node.classList.add('active');
+        }
+        
+        function rollDice() {
+            const result = Math.floor(Math.random() * 6) + 1;
+            alert(`🎲 Dice Roll: ${result}\nMove ${result} spaces!`);
+            
+            // Update energy
+            const energy = document.getElementById('energy');
+            energy.textContent = Math.max(0, parseInt(energy.textContent) - 5);
+        }
+        
+        function useAction(action) {
+            const actions = {
+                bypass: 'Bypassing security protocols...',
+                block: 'Activating defensive firewall...',
+                probe: 'Scanning for vulnerabilities...'
+            };
+            alert(`⚡ ${actions[action]}\nAction executed successfully!`);
+            
+            // Update energy
+            const energy = document.getElementById('energy');
+            energy.textContent = Math.max(0, parseInt(energy.textContent) - 10);
+        }
+        
+        function selectAnswer(button, isCorrect) {
+            document.querySelectorAll('.answer-option').forEach(btn => {
+                btn.style.background = 'rgba(0, 255, 65, 0.1)';
+            });
+            
+            if (isCorrect) {
+                button.style.background = 'rgba(0, 255, 65, 0.5)';
+                setTimeout(() => {
+                    alert('✓ CORRECT! +20 Energy gained!');
+                    const energy = document.getElementById('energy');
+                    energy.textContent = Math.min(100, parseInt(energy.textContent) + 20);
+                    showScreen('game');
+                }, 1000);
+            } else {
+                button.style.background = 'rgba(255, 0, 0, 0.3)';
+                setTimeout(() => {
+                    alert('✗ INCORRECT! -10 Energy lost!');
+                    const energy = document.getElementById('energy');
+                    energy.textContent = Math.max(0, parseInt(energy.textContent) - 10);
+                }, 1000);
+            }
+        }
+        
+        // Timer countdown
+        function updateTimer() {
+            const timer = document.getElementById('timer');
+            let [minutes, seconds] = timer.textContent.split(':').map(Number);
+            
+            if (seconds > 0) {
+                seconds--;
+            } else if (minutes > 0) {
+                minutes--;
+                seconds = 59;
+            }
+            
+            timer.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        // Initialize
+        createMatrixRain();
+        setInterval(updateTimer, 1000);
+        
+        // Add some dynamic score updates
+        setInterval(() => {
+            const score = document.getElementById('score');
+            const currentScore = parseInt(score.textContent.replace(',', ''));
+            score.textContent = (currentScore + Math.floor(Math.random() * 10)).toLocaleString();
+        }, 5000);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9695ffd2a0494d99',t:'MTc1NDIyNjA0MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
